@@ -19,6 +19,13 @@ import { Net } from "./net.js";
 
 translatePage();
 const t2 = t; // the translator, where "t" is a tile
+// a field named only by its placeholder gets it as its accessible name too (APP-RULES 244, from Ronda U-R12)
+function nameFields(root = document) {
+  for (const f of root.querySelectorAll("input[placeholder]:not([aria-label]), textarea[placeholder]:not([aria-label])"))
+    if (!f.labels?.length) f.setAttribute("aria-label", f.placeholder);
+}
+nameFields();
+new MutationObserver(() => nameFields()).observe(document.body, { childList: true, subtree: true });
 
 // ---------- small helpers ----------
 // the bar's buttons, also those under More (not in the page while the sheet is closed)
@@ -2091,6 +2098,9 @@ new MutationObserver((ms) => {
   }
 }).observe(document.body, { childList: true });
 function sheetOpened(s) {
+  // something changed in it: a tap outside no longer throws it away (APP-RULES 243, from Ronda U-R16)
+  s.addEventListener("input", () => { s.changed = true; });
+  s.addEventListener("change", () => { s.changed = true; });
   s.setAttribute("role", "dialog");
   s.setAttribute("aria-modal", "true");
   const head = s.querySelector("h2, h3, h4");
@@ -2110,6 +2120,22 @@ function sheetClosed(s) {
   const a = document.activeElement;
   if (s.back?.isConnected && (!a || a === document.body || !a.isConnected)) s.back.focus({ preventScroll: true });
 }
+// a tap on the dimmed outside of a sheet that has changes does nothing (its own onclick would close it)
+addEventListener("click", (e) => {
+  if (e.target.classList?.contains("sheet") && e.target.changed) e.stopPropagation();
+}, true);
+// Tab stays inside the top sheet (APP-RULES 243)
+addEventListener("keydown", (e) => {
+  if (e.key !== "Tab") return;
+  const top = [...document.querySelectorAll("body > .sheet")].pop();
+  if (!top) return;
+  const f = [...top.querySelectorAll("button, input, select, textarea, a[href], [tabindex='0']")].filter((x) => !x.disabled && x.offsetParent);
+  if (!f.length) return;
+  const a = f[0], z = f[f.length - 1], at = document.activeElement;
+  if (!top.contains(at)) { e.preventDefault(); a.focus(); }
+  else if (e.shiftKey && (at === a || at === top.firstElementChild)) { e.preventDefault(); z.focus(); }
+  else if (!e.shiftKey && at === z) { e.preventDefault(); a.focus(); }
+}, true);
 // Esc: the top sheet first (before any other Esc use), then the side panel
 addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
