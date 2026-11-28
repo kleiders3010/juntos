@@ -2,6 +2,8 @@
 # silent without closing (a phone that changed networks); her page finds out from the unanswered "ping", opens a new
 # link, and someone who joins after that still reaches her. ?beat=0.1 makes the heartbeat ten times shorter.
 #   python worker/heartbeat_ui_test.py [base-url]   (local: cd worker && npx wrangler dev -c wrangler.test.toml --port 8798)
+# Local only: the live page starts a call over public relays and uses our server later, so there is no server link
+# to watch at first (live: the servers answer "pong", checked directly).
 import sys
 
 sys.stdout.reconfigure(encoding="utf-8")
