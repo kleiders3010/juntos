@@ -24,8 +24,36 @@ function nameFields(root = document) {
   for (const f of root.querySelectorAll("input[placeholder]:not([aria-label]), textarea[placeholder]:not([aria-label])"))
     if (!f.labels?.length) f.setAttribute("aria-label", f.placeholder);
 }
+// an icon in front of the app's words isn't read aloud ("key Passcode on"): it goes in an aria-hidden span (APP-RULES
+// 248, from Sumate's UX review U-S22). Only a button / label / link's own text or a [data-icons] spot: an emoji someone
+// typed (a name, a chat line) is what they wrote and stays readable.
+const LEAD_ICON = /^((?:\p{Extended_Pictographic}|[\u2713\u270E])\uFE0F?)(\s+\S)/u;
+function quietIcons(root = document.body) {
+  const found = [];
+  const look = (n) => {
+    const p = n.parentElement;
+    if (LEAD_ICON.test(n.nodeValue) && p && p.matches("button, label, a, summary, [data-icons]") && !p.closest("[aria-hidden=true]")) found.push(n);
+  };
+  if (root.nodeType === Node.TEXT_NODE) look(root);
+  else if (root.nodeType === Node.ELEMENT_NODE) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) look(n);
+  }
+  for (const n of found) {
+    const m = n.nodeValue.match(LEAD_ICON);
+    const sp = document.createElement("span");
+    sp.textContent = m[1];
+    sp.setAttribute("aria-hidden", "true");
+    n.nodeValue = n.nodeValue.slice(m[1].length);
+    n.before(sp);
+  }
+}
 nameFields();
-new MutationObserver(() => nameFields()).observe(document.body, { childList: true, subtree: true });
+quietIcons();
+new MutationObserver((recs) => {
+  nameFields();
+  for (const r of recs) for (const n of r.addedNodes) if (n.isConnected) quietIcons(n);
+}).observe(document.body, { childList: true, subtree: true });
 
 // ---------- small helpers ----------
 // the bar's buttons, also those under More (not in the page while the sheet is closed)
@@ -2962,6 +2990,7 @@ function passRow() {
   li.className = "hostRow passRow";
   const pass = passOf(S.code);
   const label = document.createElement("span");
+  label.dataset.icons = "";
   label.className = "small";
   const btn = (text, name, act) => {
     const b = document.createElement("button");
@@ -3102,12 +3131,14 @@ function renderPeople() {
   if (S.locked) {
     const li = document.createElement("li");
     li.className = "lockNote";
+    li.dataset.icons = "";
     li.textContent = t("🔒 Locked: new people ask to join.");
     ul.append(li);
   }
   if (S.hasPass && !S.isHost) {
     const li = document.createElement("li");
     li.className = "lockNote";
+    li.dataset.icons = "";
     li.textContent = t("🔑 New people need the passcode (it is in the invite link).");
     ul.append(li);
   }
