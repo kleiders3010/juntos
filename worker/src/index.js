@@ -240,6 +240,10 @@ export class Room {
     // tests only (wrangler dev --var MESH_MAX:4): the tree from a few people on, so one PC can run it
     this.meshMax = Number(env && env.MESH_MAX) || MESH_MAX;
     this.state = state;
+    // the signalling link's heartbeat (APP-RULES 251, from Ronda): "ping" is answered "pong" without waking this
+    // object, so it costs no request; the game host answers it in kinetic/server.mjs
+    if (state && state.setWebSocketAutoResponse && typeof WebSocketRequestResponsePair === "function")
+      state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
 
   // Budget object: drop the per-network counts of past days. A room: forget its host and lock a
