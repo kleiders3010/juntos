@@ -26,8 +26,10 @@ with sync_playwright() as p:
     check(pg.is_visible("#start"), "the start page is there")
     pg.goto(f"{ALIAS}/r/abcd-efgh-ijk?lang=es#p=Ab12cd")
     check(pg.url == f"{HOME}/r/abcd-efgh-ijk?lang=es", f"a call link keeps its path and query ({pg.url})")
-    # the page keeps the passcode from after "#" and takes it off the address bar: it arrived through the redirect
-    check(pg.evaluate("localStorage.getItem('juntos.pass.abcd-efgh-ijk')") == "Ab12cd", "and its passcode")
+    # the page keeps the passcode from after "#" and takes it off the address bar: it arrived through the redirect.
+    # Since the safety round of 11-23 (N10) a link's passcode is kept apart (S.linkPass) until a server takes it, and
+    # only then saved: no localStorage yet on a page that hasn't joined
+    check(pg.evaluate("window.__S && __S.linkPass") == "Ab12cd", "and its passcode")  # pinned: the passcode this test put in the link
     b.close()
 
 print("errors:", errors)

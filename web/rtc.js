@@ -17,8 +17,12 @@ import { HostDocs, pubOf, ownsCode, newSigner, helloProof, helloOk, LIST_MAX, id
 // server link and newcomers are told to use it too), or no relay can be reached.
 const MESH_MAX = 16; // same as the server's: big_test.py
 
+// the signalling heartbeat (APP-RULES 251); tests make it shorter with ?beat=0.1 (never under 1 s a ping)
+const BEAT_X = typeof location === "undefined" ? 1 : Math.max(0.05, Math.min(1, Number(new URLSearchParams(location.search).get("beat")) || 1));
+const PING_MS = 20000 * BEAT_X, PONG_MS = 8000 * BEAT_X;
+
 // Cloudflare's only (safety round 2, J17): the privacy page names it; no other company learns who is in a call.
-const ICE = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
+const ICE =[{ urls: ["stun:stun.cloudflare.com:3478"] }];
 
 /**
  * A sender's settings, one change at a time and always the latest. The browser refuses a setParameters call while
@@ -357,9 +361,31 @@ export class Mesh extends EventTarget {
       } catch (_) {}
       this.serverFailed(ws);
     }, 6000);
+    // heartbeat (APP-RULES 251, from Ronda): a link that looks open but carries nothing (a phone that changed networks)
+    // never closes by itself, and nobody new could join. Every 20 s on screen a "ping"; no word back in 8 s and the
+    // link is treated as gone, the same way as a close
+    let beat = 0, heard = Date.now();
+    const pulse = () => {
+      clearTimeout(beat);
+      beat = setTimeout(() => {
+        if (this.closed || this.ws !== ws || ws.readyState !== 1) return;
+        if (typeof document !== "undefined" && document.visibilityState === "hidden") return pulse();
+        const asked = Date.now();
+        try { ws.send("ping"); } catch (_) {}
+        beat = setTimeout(() => (heard >= asked ? pulse() : lost()), PONG_MS);
+      }, PING_MS);
+    };
+    const lost = () => {
+      clearTimeout(beat);
+      ws.onclose = null;
+      try { ws.close(); } catch (_) {}
+      gone();
+    };
     ws.onopen = async () => {
       opened = true;
       clearTimeout(slow);
+      heard = Date.now();
+      pulse();
       this.tries = 0;
       this.fails = 0;
       // the others in the call (and newcomers looking on the relays) hear which server this call uses now
@@ -381,13 +407,17 @@ export class Mesh extends EventTarget {
       this.sendSignal({ t: "hello", id: this.id, ck: this.signer.pub, at, idp, name: this.name, cap: this.kidCap, ...(this.keys ? { pub: this.keys.pub } : {}), ...(this.key ? { ...(this.selfHost ? { hp: this.hpub, hsig } : { key: this.key }), claim: true, ...(this.opts ? { opts: this.opts } : {}) } : {}), ...(this.knock ? { knock: true } : {}), ...(this.pass ? { pass: this.pass } : {}) });
     };
     ws.onmessage = (e) => {
+      heard = Date.now();
+      if (e.data === "pong") return;
       const m = JSON.parse(e.data);
       // on the server path a handshake comes only from someone the server said is in the call (safety round 2, J10)
       if (m && m.t === "signal" && !this.known.has(m.from) && !this.peers.has(m.from)) return console.warn("juntos: handshake from someone not in the call");
       this.onSignal(m);
     };
-    ws.onclose = () => {
+    ws.onclose = () => gone();
+    const gone = () => {
       clearTimeout(slow);
+      clearTimeout(beat);
       if (this.closed || this.ws !== ws) return; // an old link closing after a new one opened
       if (!opened) return this.serverFailed(ws);
       // The signaling link only matters for new handshakes; calls in progress go on.
