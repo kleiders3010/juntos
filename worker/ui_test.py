@@ -12,6 +12,12 @@ OTHER = '.tile:not([data-id="me"])'
 FRAMES = """async (sel) => { const v = document.querySelector(sel); if (!v) return -1;
   let n = 0; const tick = () => { n++; v.requestVideoFrameCallback(tick) }; v.requestVideoFrameCallback(tick);
   await new Promise(r => setTimeout(r, 1500)); return n }"""
+
+
+# a new link starts its picture slowly (2026-11-28: 8 frames in its first seconds, 25 after), so a picture gets up to
+# five looks (about 8 s) to be moving
+def moving(pg):  # pinned: more than 10 frames in 1.5 s, at most five looks
+    return any(pg.evaluate(FRAMES, OTHER + " video") > 10 for _ in range(5))
 MIC_SELECT = "[...document.querySelectorAll('.devRow')].find(r => r.firstChild.textContent === 'Microphone').querySelector('select')"
 SHEET = "[document.querySelector('.recSheet .seg button.on').dataset.layout, ...[...document.querySelectorAll('.recSheet input')].map(i => i.checked)]"
 errors = []
@@ -46,7 +52,7 @@ with sync_playwright() as p:
     a.wait_for_selector(OTHER + " video", timeout=20000)
     a.wait_for_function(f"() => document.querySelector('{OTHER} .status').hidden", timeout=20000)
     check(a.evaluate("document.getElementById('netState').hidden"), "connected: the top line is gone")
-    check(a.evaluate(FRAMES, OTHER + " video") > 10, "Ana sees Beto's picture")
+    check(moving(a), "Ana sees Beto's picture")
 
     # full screen for one person, Esc brings everyone back
     a.click(OTHER + " .fsBtn")
@@ -121,9 +127,8 @@ with sync_playwright() as p:
     check("Beto" in a.evaluate(f"document.querySelector('{OTHER} .status').textContent"), "gave up: says who and offers Try again")
     a.click(OTHER + " .status button")
     a.wait_for_function(f"() => document.querySelector('{OTHER} .status').hidden", timeout=30000)
-    a.wait_for_timeout(1500)
-    check(a.evaluate(FRAMES, OTHER + " video") > 10, "after Try again, Ana sees Beto again")
-    check(o.evaluate(FRAMES, OTHER + " video") > 10, "and Beto sees Ana")
+    check(moving(a), "after Try again, Ana sees Beto again")
+    check(moving(o), "and Beto sees Ana")
     check(a.evaluate("document.querySelectorAll('.tile').length") == 2 and o.evaluate("document.querySelectorAll('.tile').length") == 2, "still two tiles each (no ghost)")
     check(a.evaluate("navigator.serviceWorker.getRegistration().then(r => !!r)"), "service worker for the call notification is registered")
     b.close()

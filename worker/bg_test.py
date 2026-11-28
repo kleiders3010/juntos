@@ -22,7 +22,13 @@ with sync_playwright() as p:
     a.wait_for_selector("#call:not([hidden])")
     o = person(); o.goto(f"{a.url}{'&' if '?' in a.url else '?'}signal={WS}"); o.fill("#name", "Beto"); o.click("#enter")
     o.wait_for_selector(OTHER, timeout=20000); o.wait_for_timeout(3000)
-    assert o.evaluate(FRAMES, OTHER) >= 20, "no picture before any background"
+    # the bar follows Ana's own camera: a fake camera on a software GPU gives 10-20 frames a second depending on how
+    # busy the PC is (2026-11-28: 20 frames in 2 s at her end, 17-25 at Beto's), so a fixed 20 failed on a busy PC
+    def full():  # pinned: half of what her camera gives, at least 6 (3 a second: a moving picture, not a frozen one)
+        return max(6, a.evaluate(FRAMES, SELF) // 2)
+    bar = full(); seen = o.evaluate(FRAMES, OTHER)
+    print(f"start  other person sees {seen} frames in 2 s (bar {bar})", flush=True)
+    assert seen >= bar, "no picture before any background"
     a.evaluate("(document.getElementById('bBg') || __S.barBtns.bBg).click()"); a.wait_for_timeout(500)
     for label in ["Green", "None", "Warm", "Blur", "None"]:
         a.evaluate(f"[...document.querySelectorAll('.bgChoice')].find(e => e.title === '{label}').click()")
@@ -31,7 +37,7 @@ with sync_playwright() as p:
         a.wait_for_timeout(3000)
         seen = o.evaluate(FRAMES, OTHER)
         print(f"{label:6} other person sees {seen} frames in 2 s", flush=True)
-        assert seen >= (20 if label == "None" else 3), f"picture stopped after '{label}'"
+        assert seen >= (full() if label == "None" else 3), f"picture stopped after '{label}'"
     a.evaluate(f"[...document.querySelectorAll('.bgChoice')].find(e => e.title === 'Green').click()"); a.wait_for_timeout(3000)
     a.evaluate("window.__juntosBg.video.pause()")  # what a phone does to a hidden video
     a.wait_for_timeout(2500)
