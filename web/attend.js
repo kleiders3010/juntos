@@ -78,8 +78,10 @@ export class Attendance {
       return /[",\r\n;]/.test(v) || risky ? `"${(risky ? "'" : "") + v.replace(/"/g, '""')}"` : v;
     };
     const head = [t("Name"), t("First joined"), t("Last left"), t("Time in the call"), t("Times joined")];
-    const lines = [head.map(cell).join(",")];
-    for (const r of this.rows(at)) lines.push([r.name, when(r.first), r.here ? t("still in the call") : when(r.last), long(r.ms), String(r.joins)].map(cell).join(","));
+    // ";" where the language writes 1,5 (APP-RULES 247, from Sumate U-S17: Excel in Spanish read one column)
+    const sep = (1.5).toLocaleString((typeof document !== "undefined" && document.documentElement.lang) || undefined).includes(",") ? ";" : ",";
+    const lines = [head.map(cell).join(sep)];
+    for (const r of this.rows(at)) lines.push([r.name, when(r.first), r.here ? t("still in the call") : when(r.last), long(r.ms), String(r.joins)].map(cell).join(sep));
     return "﻿" + lines.join("\r\n") + "\r\n";
   }
 
