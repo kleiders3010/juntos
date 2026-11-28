@@ -419,6 +419,8 @@ export function plannedSheet(c, o) {
   inner.append(el("h3", { textContent: c.title || t("Juntos call") }));
   const rep = REPEATS.find((r) => r[0] === c.rep);
   inner.append(el("p", { className: "schedTime", textContent: when(nextStart(c) ?? c.start, c.dur, t) + (c.rep ? ` · ${t(rep[1])}` : "") }));
+  // the host key lives in this browser only: say so where it matters (APP-RULES 238, from Sumate U-S5)
+  inner.append(el("p", { className: "small hostHere", textContent: t("You host this call from this device: open it here when it starts. On another phone or browser you join as a guest.") }));
   linkBlock(inner, url, { ...o, share: { title: c.title || t("Juntos call"), text: invitation(c, url, t) } });
   const inv = el("button", { className: "secondary", name: "invitation", textContent: t("Copy invitation") });
   inv.onclick = () => copy(invitation(c, url, t), t("Invitation copied"), o.toast, t);

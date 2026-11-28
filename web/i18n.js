@@ -305,6 +305,7 @@ const DICT = {
     "Outlook.com adds one date; to repeat it there, use the calendar file.": "Outlook.com agrega una sola fecha; para que se repita ahí, usá el archivo de calendario.",
     "Open the call now": "Abrir la llamada ahora",
     "Planned on this device": "Programadas en este dispositivo",
+    "You host this call from this device: open it here when it starts. On another phone or browser you join as a guest.": "Organizás esta llamada desde este dispositivo: abrila acá cuando empiece. En otro teléfono o navegador entrás como invitado.",
     "Open": "Abrir",
     "Remove from this list": "Sacar de la lista",
     "Audio only": "Solo audio",

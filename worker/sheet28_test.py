@@ -54,6 +54,16 @@ with sync_playwright() as p:
         a.keyboard.press("Escape")
         a.wait_for_timeout(300)
         check(a.locator(sheet).count() == 0, "Esc still closes it")
+        # 238: the planned call says this device hosts it
+        a.click("#schedule")
+        a.wait_for_selector(sheet)
+        a.click(f"{sheet} [name=create]")
+        ok = True
+        try:
+            a.wait_for_selector(".plannedSheet .hostHere", timeout=5000)
+        except Exception:
+            ok = False
+        check(ok and "this device" in (a.text_content(".plannedSheet .hostHere") or ""), "238 the planned call says this device hosts it")
         a.context.close()
     check(not [e for e in errors if e.startswith("pageerror")], "no page errors")
     b.close()
