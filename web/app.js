@@ -1029,39 +1029,43 @@ function enterCall(name) {
     })(),
   });
   const mesh = S.mesh;
+  // only the call on screen is heard: a call that ended (Leave, a refused passcode) can still fire "peer" and
+  // "message" as its links close, and those read S.mesh, which is gone by then ("Cannot read properties of null
+  // (reading 'peers')", seen 2026-11-28 in attend_test / fwd_test under load)
+  const on = (ev, f) => mesh.addEventListener(ev, (e) => { if (S.mesh === mesh) f(e); });
   diag("enter");
   // attendance, for the hosts (People > Save attendance, and after leaving)
   S.att ||= new Attendance();
   S.att.start(S.code, name);
   S.wasHost = false;
-  mesh.addEventListener("peer", (e) => {
+  on("peer", (e) => {
     const p = mesh.peers.get(e.detail.id);
     if (p?.name) S.att.came(e.detail.id, p.name);
   });
-  mesh.addEventListener("left", (e) => S.att.went(e.detail.id));
-  mesh.addEventListener("left", (e) => capLeft(e.detail.id));
+  on("left", (e) => S.att.went(e.detail.id));
+  on("left", (e) => capLeft(e.detail.id));
   navigator.mediaDevices?.enumerateDevices?.().then((l) => (S.devKinds = l.reduce((o, d) => ((o[d.kind] = (o[d.kind] || 0) + 1), o), {}))).catch(() => {});
   const states = new Map();
   for (const ev of ["signal-open", "signal-lost", "joined", "full"]) mesh.addEventListener(ev, (e) => diag(ev, e.detail?.count != null ? { count: e.detail.count } : undefined));
-  mesh.addEventListener("someone-joining", (e) => diag("join", { id: e.detail.id }));
+  on("someone-joining", (e) => diag("join", { id: e.detail.id }));
   // who came after me: they can't hand me the chat from before (safety round 2, J14)
   S.later = new Set();
   S.histFrom = new Set();
-  mesh.addEventListener("someone-joining", (e) => S.joined && (e.detail.at || Date.now()) > S.joinedAt && S.later.add(e.detail.id));
-  mesh.addEventListener("left", (e) => diag("leave", { id: e.detail.id }));
-  mesh.addEventListener("host", (e) => diag(`host:${e.detail.t}`));
-  mesh.addEventListener("peer", (e) => {
+  on("someone-joining", (e) => S.joined && (e.detail.at || Date.now()) > S.joinedAt && S.later.add(e.detail.id));
+  on("left", (e) => diag("leave", { id: e.detail.id }));
+  on("host", (e) => diag(`host:${e.detail.t}`));
+  on("peer", (e) => {
     const p = mesh.peers.get(e.detail.id);
     if (p && states.get(p.id) !== p.state) {
       states.set(p.id, p.state);
       diag("connection", { id: p.id, state: p.state });
     }
   });
-  mesh.addEventListener("host", (e) => onHost(e.detail));
+  on("host", (e) => onHost(e.detail));
   mesh.setTracks(audioOut(), videoOut());
   if (S.micTrack) S.micTrack.enabled = micLive();
-  mesh.addEventListener("peer", (e) => renderPeer(e.detail.id));
-  mesh.addEventListener("left", (e) => {
+  on("peer", (e) => renderPeer(e.detail.id));
+  on("left", (e) => {
     document.querySelector(`.tile[data-id="${e.detail.id}"]`)?.remove();
     S.hands.delete(e.detail.id);
     S.netq.left(e.detail.id);
@@ -1074,8 +1078,8 @@ function enterCall(name) {
     if (e.detail.name && S.mesh === mesh) toast(t("{name} left", { name: e.detail.name }));
     renderPeople();
   });
-  mesh.addEventListener("someone-joining", (e) => toast(t("{name} joined", { name: e.detail.name || t("Someone") })));
-  mesh.addEventListener("full", (e) =>
+  on("someone-joining", (e) => toast(t("{name} joined", { name: e.detail.name || t("Someone") })));
+  on("full", (e) =>
     toast(
       e.detail.device
         ? t("The call grew past {max} people, and this device can't take part in calls that big. Try a newer browser.", { max: e.detail.max })
@@ -1086,23 +1090,23 @@ function enterCall(name) {
   );
   S.net = "connecting";
   S.joined = false;
-  mesh.addEventListener("joined", () => {
+  on("joined", () => {
     if (!S.joined) S.joinedAt = Date.now();
     S.joined = true;
     paintNet();
   });
-  mesh.addEventListener("signal-open", () => {
+  on("signal-open", () => {
     S.net = "open";
     paintNet();
   });
-  mesh.addEventListener("signal-lost", () => {
+  on("signal-lost", () => {
     S.net = "lost";
     paintNet();
   });
   addEventListener("offline", paintNet);
   addEventListener("online", paintNet);
   paintNet();
-  mesh.addEventListener("channel-open", (e) => {
+  on("channel-open", (e) => {
     // catch the newcomer up: board, chat, how I am
     mesh.sendTo(e.detail.id, { ...myState(), hand: S.hands.has("me") });
     // I came from another device of mine: it gets proof I hold its one-time code, made with my own id, so nobody who
@@ -1122,7 +1126,7 @@ function enterCall(name) {
     S.an.greet(e.detail.id);
     S.netq.greet(e.detail.id);
   });
-  mesh.addEventListener("message", (e) => onMessage(e.detail.from, e.detail.msg));
+  on("message", (e) => onMessage(e.detail.from, e.detail.msg));
   S.br.reset();
   mesh.route = (id) => S.br.same(id);
   mesh.connect();
