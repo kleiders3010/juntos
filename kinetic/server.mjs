@@ -272,6 +272,8 @@ server.on("upgrade", async (req, socket, head) => {
     const run = (f) => (r.chain = (r.chain || Promise.resolve()).then(f).catch((e) => console.error("juntos room error:", e && e.message)));
     ws.on("message", (data, binary) => {
       if (binary) return;
+      // the heartbeat, like the Worker's auto-response (APP-RULES 251): answered here, the room isn't run for it
+      if (data.length === 4 && data.toString() === "ping") return void ws.send("pong");
       run(() => r.room.webSocketMessage(ws, data.toString()));
     });
     ws.on("close", () => {
