@@ -350,7 +350,7 @@ export function inviteSheet(url, o) {
   const who = o.locked ? "The call is locked: people with the link ask to join." : "Anyone with the link can join.";
   inner.append(el("h3", { textContent: o.t("Invite people") }), el("p", { className: "small", textContent: o.t(who) }));
   if (o.pass) inner.append(el("p", { className: "small passLine", textContent: o.t("Passcode: {pass}. It is in the link, so people with the link don't type it.", { pass: o.pass }) }));
-  linkBlock(inner, url, { ...o, share: { title: o.t("Join my call"), text: o.t("Join my call on Juntos"), url } });
+  linkBlock(inner, url, { ...o, share: { title: o.t("Join my call"), text: o.t("Join my call on Juntos (free, no account, nothing to install)"), url } });
   const done = el("button", { className: "ghost", name: "done", textContent: o.t("Done") });
   done.onclick = () => s.remove();
   inner.append(el("div", { className: "row2" }, done));
@@ -368,7 +368,7 @@ export function scheduleSheet(o) {
   const date = el("input", { type: "date", name: "date", value: `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`, required: true });
   const time = el("input", { type: "time", name: "time", value: `${pad(start.getHours())}:${pad(start.getMinutes())}`, required: true, step: 300 });
   const dur = el("select", { name: "dur" });
-  for (const m of DURATIONS) dur.append(el("option", { value: m, textContent: m < 60 ? t("{n} minutes", { n: m }) : m === 60 ? t("1 hour") : t("{n} hours", { n: m / 60 }) }));
+  for (const m of DURATIONS) dur.append(el("option", { value: m, textContent: m < 60 ? t("{n} minutes", { n: m }) : m === 60 ? t("1 hour") : t("{n} hours", { n: m / 60 }) })); // n>=2: DURATIONS minutes are 15-45, hours 1.5-3
   dur.value = "60";
   const rep = el("select", { name: "rep" });
   for (const [v, label] of REPEATS) rep.append(el("option", { value: v, textContent: t(label) }));

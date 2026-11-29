@@ -786,7 +786,7 @@ function passRefused(m) {
   show("lobby");
   $("enter").disabled = false;
   lobbyMeter();
-  askPass(m.wait ? t("Too many wrong tries. Wait {n} seconds and try again.", { n: m.wait }) : m.wrong ? t("That passcode isn't right. Check it and try again.") : t("This call has a passcode. Type it to join."));
+  askPass(m.wait ? (m.wait === 1 ? t("Too many wrong tries. Wait 1 second and try again.") : t("Too many wrong tries. Wait {n} seconds and try again.", { n: m.wait })) : m.wrong ? t("That passcode isn't right. Check it and try again.") : t("This call has a passcode. Type it to join."));
   if (m.wrong) $("passcode").select();
 }
 // the microphone's level in the lobby, so you see it hears you before you go in
@@ -1191,7 +1191,7 @@ function paintAlone() {
     p.textContent = t("Invite people with the link.");
     card.append(h, p);
     const url = S.hasPass ? callUrl(S.code) : `${location.origin}${BASE}r/${S.code}`;
-    linkBlock(card, url, { t, toast, isPhone, share: { title: t("Join my call"), text: t("Join my call on Juntos"), url } });
+    linkBlock(card, url, { t, toast, isPhone, share: { title: t("Join my call"), text: t("Join my call on Juntos (free, no account, nothing to install)"), url } });
     const later = document.createElement("button");
     later.className = "ghost";
     later.name = "aloneLater";
@@ -1501,7 +1501,7 @@ const PIN_MAX = 6; // pinned: Meet's limit for yourself
 const PIN_ALL_MAX = 3; // pinned: Meet's limit for a host pinning for everyone
 function spotlight(tile, on = !tile.classList.contains("spot")) {
   const spots = [...document.querySelectorAll(".tile.spot")];
-  if (on && !spots.includes(tile) && spots.length >= PIN_MAX) return toast(t("You can pin up to {n} people", { n: PIN_MAX }));
+  if (on && !spots.includes(tile) && spots.length >= PIN_MAX) return toast(t("You can pin up to {n} people", { n: PIN_MAX })); // n>=2: PIN_MAX is 6
   tile.classList.toggle("spot", on);
   if (on) tile.dataset.pinAt = Date.now();
   paintPins();
@@ -1591,7 +1591,7 @@ function tileOf(id) {
 }
 function pinForAll(id, on) {
   const ids = on ? [...S.pinAll.filter((x) => x !== id), id] : S.pinAll.filter((x) => x !== id);
-  if (ids.length > PIN_ALL_MAX) return toast(t("You can pin up to {n} people for everyone", { n: PIN_ALL_MAX }));
+  if (ids.length > PIN_ALL_MAX) return toast(t("You can pin up to {n} people for everyone", { n: PIN_ALL_MAX })); // n>=2: PIN_ALL_MAX is 3
   S.mesh.roomcast({ k: "pinall", ids });
   takePinAll(ids);
 }
@@ -2959,7 +2959,7 @@ function paintKnocks() {
     const card = document.createElement("div");
     card.className = "knock knockAll";
     const who = document.createElement("span");
-    who.textContent = t("{n} people want to join", { n: S.knocks.size });
+    who.textContent = t("{n} people want to join", { n: S.knocks.size }); // n>=2: shown only when more than 1 knock
     const all = document.createElement("button");
     all.className = "primary";
     all.name = "admitAll";

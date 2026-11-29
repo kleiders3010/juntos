@@ -10,9 +10,19 @@
   body { font: 16px/1.6 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
   h1 { font-size: 1.6rem; } h2 { font-size: 1.2rem; margin-top: 2rem; }
   a { color: #2563eb; }
+  .back a { display: inline-block; padding: 10px 0; font-weight: 600; }
+  .lang + .lang { border-top: 1px solid #c8c8d0; margin-top: 2.5rem; padding-top: 1rem; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0b1220; color: #e5e7eb; }
+    a { color: #93c5fd; }
+    .lang + .lang { border-color: #44445a; }
+  }
 </style>
+<script src="/pages.js" defer></script>
 </head>
 <body>
+<p class="back"><a href="/">← Back to Juntos · Volver a Juntos</a></p>
+<div class="lang" id="en" lang="en">
 <h1>Juntos: privacy</h1>
 <p>Last updated: 23 November 2026. Juntos is free, open-source video calling by Juris Games
 (<a href="https://github.com/kleiders3010/juntos">source code</a>). The Android app opens the same web app
@@ -128,9 +138,10 @@ day.</p>
 <h2>Contact</h2>
 <p>hello@jurisgames.com</p>
 
-<hr>
-<h1 lang="es">Juntos: privacidad</h1>
-<div lang="es">
+</div>
+
+<div class="lang" id="es" lang="es" data-title="Juntos · Privacidad">
+<h1>Juntos: privacidad</h1>
 <p>Juntos es una app de videollamadas gratis y de código abierto (en meet.jurisgames.com; juntos.jurisgames.com es otra dirección que lleva ahí). No guarda nada que te identifique: sin cuentas,
 sin anuncios, sin analíticas. Lo que escribís en un campo (un nombre, una respuesta, una nota) se envía tal cual, así que si escribís ahí un email o un teléfono también se envía; nunca te lo pedimos, salvo el email opcional para responderte en "Enviar comentarios". La cámara, el micrófono, el chat y la pizarra van directo entre los dispositivos,
 cifrados (para encontrar ese camino directo, tu dispositivo le pregunta al servidor de direcciones de Cloudflare, stun.cloudflare.com, cuál es su dirección pública de red; no se le manda nada más); si la red no lo permite pasan cifrados por un relé de Cloudflare que no puede leerlos. Si aun así dos personas no pueden conectarse, el dispositivo de alguien de la llamada que llega a las dos les pasa el sonido y la imagen (que esa persona ya recibe en la llamada) y los mensajes, sellados con una clave que solo tienen esas dos, así que ese dispositivo no puede leerlos ni cambiarlos. En una llamada de más de

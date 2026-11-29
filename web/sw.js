@@ -3,7 +3,7 @@
 // small offline page shown, instead of the browser's error page (UX review U-J14: the Android app showed Chrome's).
 const CACHE = "juntos-offline-1";
 const OFFLINE = new URL("offline", self.registration.scope).href;
-const FILES = ["offline", "offline.js", "i18n.js", "feedback.js", "schedule.js", "qr.js", "style.css", "img/icon-192.png"].map((f) => new URL(f, self.registration.scope).href);
+const FILES = ["offline", "offline.js", "pages.js", "i18n.js", "feedback.js", "schedule.js", "qr.js", "style.css", "img/icon-192.png"].map((f) => new URL(f, self.registration.scope).href);
 
 // The copy is made again after any page that loads while it is missing: a copy that failed (no connection at the first
 // visit) must not stay empty for good, and the install itself never fails, so the call notification always works.
